@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Aaqil's Cake</title>
+    <link rel="icon" type="image/png" href="img/web.png">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js",
+                "firebase/firestore": "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js"
+            }
+        }
+    </script>
+</head>
+<body class="admin-body">
+    <!-- Login Section -->
+    <main class="container py-5" id="loginSection">
+        <div class="admin-card mx-auto p-4 p-md-5" style="max-width: 500px;">
+            <h1 class="display-font text-center mb-4">Admin Login</h1>
+            <p class="text-muted text-center mb-4">Masuk untuk kelola website.</p>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" id="username" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-gold w-100">Login</button>
+            
+            </form>
+        </div>
+    </main>
+
+    <!-- Admin Panel with Sidebar -->
+    <div id="panelSection" class="d-none">
+        <div class="admin-layout">
+            <!-- Sidebar -->
+            <aside class="admin-sidebar">
+                <div class="sidebar-header p-4">
+                    <h4 class="display-font text-gold mb-0">Admin Panel</h4>
+                    <p class="text-small mb-0">Aaqil's Cake</p>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="#" class="sidebar-link active" data-page="dashboard">
+                        <i class="fas fa-home me-2"></i> Dashboard
+                    </a>
+                    <a href="#" class="sidebar-link" data-page="menu">
+                        <i class="fas fa-utensils me-2"></i> Kelola Menu
+                    </a>
+                    <a href="#" class="sidebar-link" data-page="logo">
+                        <i class="fas fa-image me-2"></i> Edit Logo
+                    </a>
+                    <a href="#" class="sidebar-link" data-page="about">
+                        <i class="fas fa-info-circle me-2"></i> Edit Tentang Kami
+                    </a>
+                </nav>
+                <div class="sidebar-footer p-3">
+                    <a href="index.html" class="btn btn-outline-light btn-sm w-100 mb-2">
+                        <i class="fas fa-eye me-1"></i> Lihat Website
+                    </a>
+                    <button id="logoutBtn" class="btn btn-outline-gold btn-sm w-100">
+                        <i class="fas fa-sign-out-alt me-1"></i> Logout
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="admin-content">
+                <!-- Dashboard Page -->
+                <div id="dashboardPage" class="content-page active">
+                    <h2 class="display-font mb-4">Dashboard</h2>
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="admin-card p-4 text-center">
+                                <i class="fas fa-utensils fa-3x text-gold mb-3"></i>
+                                <h3 id="totalMenus">0</h3>
+                                <p class="text-muted mb-0">Total Menu</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="admin-card p-4 text-center">
+                                <i class="fas fa-image fa-3x text-gold mb-3"></i>
+                                <h3>1</h3>
+                                <p class="text-muted mb-0">Logo Website</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="admin-card p-4 text-center">
+                                <i class="fas fa-info-circle fa-3x text-gold mb-3"></i>
+                                <h3>1</h3>
+                                <p class="text-muted mb-0">Halaman Tentang</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu Page -->
+                <div id="menuPage" class="content-page">
+                    <h2 class="display-font mb-4">Kelola Menu</h2>
+                    
+                    <div class="admin-card p-4 mb-4">
+                        <h5 class="mb-3" id="formTitle">Tambah Menu</h5>
+                        <form id="menuForm" class="row g-3">
+                            <input type="hidden" id="menuId">
+                            <div class="col-md-6">
+                                <label class="form-label" for="menuName">Nama Menu</label>
+                                <input type="text" id="menuName" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="menuCategory">Kategori</label>
+                                <select id="menuCategory" class="form-select" required>
+                                    <option value="birthday">Kue Ulang Tahun</option>
+                                    <option value="brownies">Brownies</option>
+                                    <option value="pastry">Pastry & Roti</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="menuPrice">Harga</label>
+                                <input type="number" id="menuPrice" class="form-control" min="1" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Gambar Menu</label>
+                                <div class="btn-group w-100 mb-2" role="group">
+                                    <input type="radio" class="btn-check" name="imageTypeOption" id="imageTypeFile" value="file" checked>
+                                    <label class="btn btn-outline-gold" for="imageTypeFile">
+                                        <i class="fas fa-upload me-1"></i> Upload File
+                                    </label>
+                                    <input type="radio" class="btn-check" name="imageTypeOption" id="imageTypeUrl" value="url">
+                                    <label class="btn btn-outline-gold" for="imageTypeUrl">
+                                        <i class="fas fa-link me-1"></i> URL Gambar
+                                    </label>
+                                </div>
+                                <div id="imageFileInput">
+                                    <input type="file" id="menuImage" class="form-control" accept="image/*">
+                                    <small class="text-muted">Format: JPG, PNG, WEBP, GIF</small>
+                                </div>
+                                <div id="imageUrlInput" class="d-none">
+                                    <input type="url" id="menuImageUrl" class="form-control" placeholder="https://example.com/image.jpg">
+                                    <small class="text-muted">Masukkan URL gambar lengkap</small>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <small class="text-muted d-block mb-2">Preview Gambar</small>
+                                <div id="menuImagePreviewWrap" class="menu-image-preview-wrap d-none">
+                                    <img id="menuImagePreview" class="menu-image-preview" alt="Preview menu">
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="menuDescription">Deskripsi</label>
+                                <textarea id="menuDescription" class="form-control" rows="2" required></textarea>
+                            </div>
+                            <div class="col-12 d-flex gap-2">
+                                <button type="submit" class="btn btn-gold">Simpan</button>
+                                <button type="button" class="btn btn-outline-light" id="cancelEditBtn">Batal Edit</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-card p-4">
+                        <h5 class="mb-3">Daftar Menu</h5>
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Gambar</th>
+                                        <th>Nama</th>
+                                        <th>Kategori</th>
+                                        <th>Harga</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="menuTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logo Page -->
+                <div id="logoPage" class="content-page">
+                    <h2 class="display-font mb-4">Edit Logo Website</h2>
+                    
+                    <div class="admin-card p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="mb-3">Logo Saat Ini</h5>
+                                <div class="border border-secondary rounded p-3 text-center mb-3">
+                                    <img id="currentLogo" src="img/web.png" alt="Logo" style="max-width: 200px; max-height: 200px;">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h5 class="mb-3">Upload Logo Baru</h5>
+                                <form id="logoForm">
+                                    <div class="mb-3">
+                                        <label for="logoFile" class="form-label">Pilih File Logo</label>
+                                        <input type="file" id="logoFile" class="form-control" accept="image/*" required>
+                                        <small class="text-muted">Format: JPG, PNG (Rekomendasi: 200x200px)</small>
+                                    </div>
+                                    <button type="submit" class="btn btn-gold">Update Logo</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About Page -->
+                <div id="aboutPage" class="content-page">
+                    <h2 class="display-font mb-4">Edit Tentang Kami</h2>
+                    
+                    <div class="admin-card p-4">
+                        <form id="aboutForm">
+                            <div class="mb-3">
+                                <label for="aboutTitle" class="form-label">Judul</label>
+                                <input type="text" id="aboutTitle" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="aboutDescription" class="form-label">Deskripsi</label>
+                                <textarea id="aboutDescription" class="form-control" rows="4" required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="aboutImage" class="form-label">Upload Gambar Baru (Opsional)</label>
+                                <input type="file" id="aboutImage" class="form-control" accept="image/*">
+                                <small class="text-muted">Kosongkan jika tidak ingin mengubah gambar</small>
+                            </div>
+                            <h5 class="mt-4 mb-3">Fitur Unggulan</h5>
+                            <div class="mb-3">
+                                <label for="feature1" class="form-label">Fitur 1</label>
+                                <input type="text" id="feature1" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="feature2" class="form-label">Fitur 2</label>
+                                <input type="text" id="feature2" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="feature3" class="form-label">Fitur 3</label>
+                                <input type="text" id="feature3" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-gold">Simpan Perubahan</button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="admin.js"></script>
+</body>
+</html>
