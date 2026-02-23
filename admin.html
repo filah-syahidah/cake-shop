@@ -52,6 +52,9 @@
                     <a href="#" class="sidebar-link active" data-page="dashboard">
                         <i class="fas fa-home me-2"></i> Dashboard
                     </a>
+                    <a href="#" class="sidebar-link" data-page="home">
+                        <i class="fas fa-star me-2"></i> Edit Beranda
+                    </a>
                     <a href="#" class="sidebar-link" data-page="menu">
                         <i class="fas fa-utensils me-2"></i> Kelola Menu
                     </a>
@@ -102,6 +105,49 @@
                                 <p class="text-muted mb-0">Halaman Tentang</p>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <div id="homePage" class="content-page">
+                    <h2 class="display-font mb-4">Edit Beranda</h2>
+
+                    <div class="admin-card p-4">
+                        <form id="homeForm" class="row g-3">
+                            <div class="col-md-6">
+                                <label for="homeTitleMainInput" class="form-label">Judul Utama</label>
+                                <input type="text" id="homeTitleMainInput" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="homeTitleHighlightInput" class="form-label">Judul Highlight (Emas)</label>
+                                <input type="text" id="homeTitleHighlightInput" class="form-control" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="homeSubtitleInput" class="form-label">Sub Judul</label>
+                                <textarea id="homeSubtitleInput" class="form-control" rows="2" required></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="homePrimaryTextInput" class="form-label">Teks Tombol 1</label>
+                                <input type="text" id="homePrimaryTextInput" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="homePrimaryLinkInput" class="form-label">Link Tombol 1</label>
+                                <input type="text" id="homePrimaryLinkInput" class="form-control" placeholder="#menu / https://..." required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="homeSecondaryTextInput" class="form-label">Teks Tombol 2</label>
+                                <input type="text" id="homeSecondaryTextInput" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="homeSecondaryLinkInput" class="form-label">Link Tombol 2</label>
+                                <input type="text" id="homeSecondaryLinkInput" class="form-control" placeholder="#contact / https://..." required>
+                            </div>
+
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-gold">Simpan Beranda</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
 

@@ -58,6 +58,15 @@ const defaultAbout = {
 
 const defaultBranding = {
     logo: "img/web.png",
+    home: {
+        titleMain: "Kue pilihan",
+        titleHighlight: "Rasa Istimewa",
+        subtitle: "Selamat Datang di Dunia Manis Aaqil Cake.",
+        primaryButtonText: "Lihat Menu",
+        primaryButtonLink: "#menu",
+        secondaryButtonText: "Hubungi Kami",
+        secondaryButtonLink: "#contact"
+    },
     about: defaultAbout,
     categories: [
         { id: "birthday", name: "Kue Ulang Tahun" },
@@ -139,6 +148,15 @@ function normalizeFooterLinks(links) {
 function normalizeBranding(input) {
     return {
         logo: input?.logo || defaultBranding.logo,
+        home: {
+            titleMain: String(input?.home?.titleMain || "").trim() || defaultBranding.home.titleMain,
+            titleHighlight: String(input?.home?.titleHighlight || "").trim() || defaultBranding.home.titleHighlight,
+            subtitle: String(input?.home?.subtitle || "").trim() || defaultBranding.home.subtitle,
+            primaryButtonText: String(input?.home?.primaryButtonText || "").trim() || defaultBranding.home.primaryButtonText,
+            primaryButtonLink: String(input?.home?.primaryButtonLink || "").trim() || defaultBranding.home.primaryButtonLink,
+            secondaryButtonText: String(input?.home?.secondaryButtonText || "").trim() || defaultBranding.home.secondaryButtonText,
+            secondaryButtonLink: String(input?.home?.secondaryButtonLink || "").trim() || defaultBranding.home.secondaryButtonLink
+        },
         about: input?.about || defaultBranding.about,
         categories: normalizeCategories(input?.categories),
         footer: {
@@ -148,6 +166,32 @@ function normalizeBranding(input) {
             links: normalizeFooterLinks(input?.footer?.links)
         }
     };
+}
+
+function renderHome(home) {
+    if (!home) {
+        return;
+    }
+
+    const titleMain = document.getElementById("homeTitleMain");
+    const titleHighlight = document.getElementById("homeTitleHighlight");
+    const subtitle = document.getElementById("homeSubtitle");
+    const primaryBtn = document.getElementById("homePrimaryBtn");
+    const secondaryBtn = document.getElementById("homeSecondaryBtn");
+
+    if (titleMain) titleMain.textContent = home.titleMain || defaultBranding.home.titleMain;
+    if (titleHighlight) titleHighlight.textContent = home.titleHighlight || defaultBranding.home.titleHighlight;
+    if (subtitle) subtitle.textContent = home.subtitle || defaultBranding.home.subtitle;
+
+    if (primaryBtn) {
+        primaryBtn.textContent = home.primaryButtonText || defaultBranding.home.primaryButtonText;
+        primaryBtn.setAttribute("href", home.primaryButtonLink || defaultBranding.home.primaryButtonLink);
+    }
+
+    if (secondaryBtn) {
+        secondaryBtn.textContent = home.secondaryButtonText || defaultBranding.home.secondaryButtonText;
+        secondaryBtn.setAttribute("href", home.secondaryButtonLink || defaultBranding.home.secondaryButtonLink);
+    }
 }
 
 function buildWhatsAppOrderLink(item) {
@@ -414,6 +458,7 @@ function listenBrandingRealtime() {
         const data = normalizeBranding(docSnap.exists() ? docSnap.data() : defaultBranding);
         categoryCache = data.categories;
         renderLogo(data.logo || defaultBranding.logo);
+        renderHome(data.home || defaultBranding.home);
         renderAbout(data.about || defaultBranding.about);
         renderFooter(data.footer || defaultBranding.footer);
 

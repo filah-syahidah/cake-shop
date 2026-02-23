@@ -66,6 +66,15 @@ const defaultAbout = {
 
 const defaultBranding = {
     logo: "img/web.png",
+    home: {
+        titleMain: "Kue pilihan",
+        titleHighlight: "Rasa Istimewa",
+        subtitle: "Selamat Datang di Dunia Manis Aaqil Cake.",
+        primaryButtonText: "Lihat Menu",
+        primaryButtonLink: "#menu",
+        secondaryButtonText: "Hubungi Kami",
+        secondaryButtonLink: "#contact"
+    },
     about: defaultAbout,
     categories: [
         { id: "birthday", name: "Kue Ulang Tahun" },
@@ -112,6 +121,14 @@ const footerLinkLabelInput = document.getElementById("footerLinkLabel");
 const footerLinkUrlInput = document.getElementById("footerLinkUrl");
 const footerLinksTableBody = document.getElementById("footerLinksTableBody");
 const cancelFooterLinkEditBtn = document.getElementById("cancelFooterLinkEditBtn");
+const homeForm = document.getElementById("homeForm");
+const homeTitleMainInput = document.getElementById("homeTitleMainInput");
+const homeTitleHighlightInput = document.getElementById("homeTitleHighlightInput");
+const homeSubtitleInput = document.getElementById("homeSubtitleInput");
+const homePrimaryTextInput = document.getElementById("homePrimaryTextInput");
+const homePrimaryLinkInput = document.getElementById("homePrimaryLinkInput");
+const homeSecondaryTextInput = document.getElementById("homeSecondaryTextInput");
+const homeSecondaryLinkInput = document.getElementById("homeSecondaryLinkInput");
 
 let editingImage = "";
 let menuCache = [];
@@ -175,6 +192,15 @@ function normalizeFooterLinks(links) {
 function normalizeBranding(data) {
     return {
         logo: data?.logo || defaultBranding.logo,
+        home: {
+            titleMain: String(data?.home?.titleMain || "").trim() || defaultBranding.home.titleMain,
+            titleHighlight: String(data?.home?.titleHighlight || "").trim() || defaultBranding.home.titleHighlight,
+            subtitle: String(data?.home?.subtitle || "").trim() || defaultBranding.home.subtitle,
+            primaryButtonText: String(data?.home?.primaryButtonText || "").trim() || defaultBranding.home.primaryButtonText,
+            primaryButtonLink: String(data?.home?.primaryButtonLink || "").trim() || defaultBranding.home.primaryButtonLink,
+            secondaryButtonText: String(data?.home?.secondaryButtonText || "").trim() || defaultBranding.home.secondaryButtonText,
+            secondaryButtonLink: String(data?.home?.secondaryButtonLink || "").trim() || defaultBranding.home.secondaryButtonLink
+        },
         about: data?.about || defaultBranding.about,
         categories: normalizeCategories(data?.categories),
         footer: {
@@ -188,6 +214,10 @@ function normalizeBranding(data) {
 
 function getAbout() {
     return brandingCache.about || defaultAbout;
+}
+
+function getHome() {
+    return brandingCache.home || defaultBranding.home;
 }
 
 function getCategories() {
@@ -367,6 +397,7 @@ function switchPage(pageName) {
     if (targetLink) targetLink.classList.add("active");
 
     if (pageName === "dashboard") loadDashboard();
+    if (pageName === "home") loadHomePage();
     if (pageName === "menu") {
         syncCategorySelect();
         renderCategoryTable();
@@ -379,6 +410,17 @@ function switchPage(pageName) {
 
 function loadDashboard() {
     document.getElementById("totalMenus").textContent = menuCache.length;
+}
+
+function loadHomePage() {
+    const home = getHome();
+    homeTitleMainInput.value = home.titleMain || "";
+    homeTitleHighlightInput.value = home.titleHighlight || "";
+    homeSubtitleInput.value = home.subtitle || "";
+    homePrimaryTextInput.value = home.primaryButtonText || "";
+    homePrimaryLinkInput.value = home.primaryButtonLink || "";
+    homeSecondaryTextInput.value = home.secondaryButtonText || "";
+    homeSecondaryLinkInput.value = home.secondaryButtonLink || "";
 }
 
 function resetMenuForm() {
@@ -642,6 +684,9 @@ function startRealtimeListeners() {
             if (document.getElementById("menuPage").classList.contains("active")) {
                 renderCategoryTable();
             }
+            if (document.getElementById("homePage").classList.contains("active")) {
+                loadHomePage();
+            }
             if (document.getElementById("logoPage").classList.contains("active")) {
                 loadLogoPage();
             }
@@ -852,6 +897,33 @@ document.getElementById("aboutForm").addEventListener("submit", async (event) =>
     } catch (error) {
         console.error(error);
         showFirebaseError(error, "menyimpan data Tentang Kami");
+    }
+});
+
+homeForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const homeData = {
+        titleMain: homeTitleMainInput.value.trim(),
+        titleHighlight: homeTitleHighlightInput.value.trim(),
+        subtitle: homeSubtitleInput.value.trim(),
+        primaryButtonText: homePrimaryTextInput.value.trim(),
+        primaryButtonLink: homePrimaryLinkInput.value.trim(),
+        secondaryButtonText: homeSecondaryTextInput.value.trim(),
+        secondaryButtonLink: homeSecondaryLinkInput.value.trim()
+    };
+
+    if (Object.values(homeData).some((value) => !value)) {
+        window.alert("Semua field beranda wajib diisi.");
+        return;
+    }
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), { home: homeData });
+        window.alert("Data beranda berhasil disimpan!");
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menyimpan data beranda");
     }
 });
 

@@ -72,6 +72,21 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .display-font {
     color: var(--primary-gold);
 }
 
+.custom-toggler {
+    border: 1px solid var(--primary-gold);
+    padding: 2px 10px;
+}
+
+.custom-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.2);
+}
+
+.nav-admin-btn {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+    letter-spacing: 0.2px;
+}
+
 /* --- HERO SECTION --- */
 .hero-section {
     background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
@@ -220,6 +235,11 @@ footer {
     
     .hero-section h1 {
         font-size: 2.5rem;
+    }
+
+    .nav-admin-btn {
+        width: 100%;
+        margin-top: 4px;
     }
 }
 

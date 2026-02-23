@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aaqil's Cake - Toko Kue Elegan</title>
+    <title>Aaqil's Cake</title>
     <link rel="icon" type="image/png" href="img/web.png">
 
     <link
@@ -33,8 +33,8 @@
                 <span class="text-white">AAQIL'S</span>
                 <span class="text-gold">CAKE</span>
             </a>
-            <button class="navbar-toggler bg-dark" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+            <button class="navbar-toggler custom-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list text-gold fs-2"></i>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-center">
@@ -42,8 +42,8 @@
                     <li class="nav-item"><a class="nav-link text-light" href="#menu">Menu</a></li>
                     <li class="nav-item"><a class="nav-link text-light" href="#about">Tentang Kami</a></li>
                     <li class="nav-item"><a class="nav-link text-light" href="#contact">Kontak</a></li>
-                    <li class="nav-item ms-lg-3"><a href="admin.html"
-                            class="btn btn-outline-gold btn-sm px-4 rounded-pill">Admin</a></li>
+                    <li class="nav-item ms-lg-4 mt-3 mt-lg-0"><a href="admin.html"
+                            class="btn btn-outline-gold btn-sm px-4 rounded-pill nav-admin-btn">Login sebagai Admin</a></li>
                 </ul>
             </div>
         </div>
@@ -51,10 +51,10 @@
 
     <section id="home" class="hero-section">
         <div class="container fade-in">
-            <h1 class="display-2 fw-bold mb-3">Kue pilihan <span class="text-gold">Rasa Istimewa</span></h1>
-            <p class="lead text-white-50 mb-5">Selamat Datang di Dunia Manis Aaqil Cake.</p>
-            <a href="#menu" class="btn btn-gold btn-lg rounded-pill px-5 me-2">Lihat Menu</a>
-            <a href="#contact" class="btn btn-outline-light btn-lg rounded-pill px-5">Hubungi Kami</a>
+            <h1 class="display-2 fw-bold mb-3"><span id="homeTitleMain">Kue pilihan</span> <span id="homeTitleHighlight" class="text-gold">Rasa Istimewa</span></h1>
+            <p class="lead text-white-50 mb-5" id="homeSubtitle">Selamat Datang di Dunia Manis Aaqil Cake.</p>
+            <a href="#menu" class="btn btn-gold btn-lg rounded-pill px-5 me-2" id="homePrimaryBtn">Lihat Menu</a>
+            <a href="#contact" class="btn btn-outline-light btn-lg rounded-pill px-5" id="homeSecondaryBtn">Hubungi Kami</a>
         </div>
     </section>
 
