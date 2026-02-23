@@ -121,38 +121,46 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .display-font {
 .cake-card {
     background-color: var(--card-bg);
     border: 1px solid #333;
-    border-radius: 14px;
+    border-radius: 16px;
     transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
     overflow: hidden;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 .cake-card:hover {
-    transform: translateY(-8px);
+    transform: translateY(-10px);
     border-color: var(--primary-gold);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.38);
+    box-shadow: 0 15px 30px rgba(212, 175, 55, 0.2), 0 10px 20px rgba(0, 0, 0, 0.4);
 }
 
 .cake-card img {
     transition: transform 0.5s;
+    border-bottom: 1px solid #333;
 }
 
 .cake-card:hover img {
-    transform: scale(1.1);
+    transform: scale(1.08);
 }
 
 .cake-card .card-body {
-    padding: 1.25rem 1rem 1rem;
+    padding: 1.5rem 1.25rem;
+    flex-grow: 1;
 }
 
 .cake-card .card-title {
-    margin-top: 0.25rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text-light);
 }
 
 .price-tag {
     color: var(--primary-gold);
-    font-weight: bold;
-    font-size: 1.2rem;
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: 0.3px;
 }
 
 .btn-menu-order {

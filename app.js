@@ -65,8 +65,14 @@ const defaultBranding = {
         primaryButtonText: "Lihat Menu",
         primaryButtonLink: "#menu",
         secondaryButtonText: "Hubungi Kami",
-        secondaryButtonLink: "#contact"
+        secondaryButtonLink: "#contact",
+        bannerImage: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80"
     },
+    features: [
+        { id: "feature1", icon: "fas fa-birthday-cake", title: "Kue Segar Setiap Hari", description: "Dipanggang setiap pagi dengan bahan organik pilihan." },
+        { id: "feature2", icon: "fas fa-bolt", title: "Pengiriman Cepat", description: "Aman dan tepat waktu sampai ke tangan Anda." },
+        { id: "feature3", icon: "fas fa-heart", title: "Rasa Istimewa", description: "Resep premium dengan sentuhan modern dengan rasa yang pasti enak." }
+    ],
     about: defaultAbout,
     categories: [
         { id: "birthday", name: "Kue Ulang Tahun" },
@@ -123,6 +129,28 @@ function normalizeCategories(categories) {
         .filter(Boolean);
 }
 
+function normalizeFeatures(features) {
+    if (!Array.isArray(features) || features.length === 0) {
+        return defaultBranding.features;
+    }
+
+    return features
+        .map((item, index) => {
+            const icon = String(item?.icon || "").trim();
+            const title = String(item?.title || "").trim();
+            const description = String(item?.description || "").trim();
+            if (!icon || !title || !description) return null;
+
+            return {
+                id: String(item.id || `feature${index + 1}`),
+                icon,
+                title,
+                description
+            };
+        })
+        .filter(Boolean);
+}
+
 function normalizeFooterLinks(links) {
     if (!Array.isArray(links)) {
         return [];
@@ -155,8 +183,10 @@ function normalizeBranding(input) {
             primaryButtonText: String(input?.home?.primaryButtonText || "").trim() || defaultBranding.home.primaryButtonText,
             primaryButtonLink: String(input?.home?.primaryButtonLink || "").trim() || defaultBranding.home.primaryButtonLink,
             secondaryButtonText: String(input?.home?.secondaryButtonText || "").trim() || defaultBranding.home.secondaryButtonText,
-            secondaryButtonLink: String(input?.home?.secondaryButtonLink || "").trim() || defaultBranding.home.secondaryButtonLink
+            secondaryButtonLink: String(input?.home?.secondaryButtonLink || "").trim() || defaultBranding.home.secondaryButtonLink,
+            bannerImage: String(input?.home?.bannerImage || "").trim() || defaultBranding.home.bannerImage
         },
+        features: normalizeFeatures(input?.features),
         about: input?.about || defaultBranding.about,
         categories: normalizeCategories(input?.categories),
         footer: {
@@ -168,35 +198,9 @@ function normalizeBranding(input) {
     };
 }
 
-function renderHome(home) {
-    if (!home) {
-        return;
-    }
-
-    const titleMain = document.getElementById("homeTitleMain");
-    const titleHighlight = document.getElementById("homeTitleHighlight");
-    const subtitle = document.getElementById("homeSubtitle");
-    const primaryBtn = document.getElementById("homePrimaryBtn");
-    const secondaryBtn = document.getElementById("homeSecondaryBtn");
-
-    if (titleMain) titleMain.textContent = home.titleMain || defaultBranding.home.titleMain;
-    if (titleHighlight) titleHighlight.textContent = home.titleHighlight || defaultBranding.home.titleHighlight;
-    if (subtitle) subtitle.textContent = home.subtitle || defaultBranding.home.subtitle;
-
-    if (primaryBtn) {
-        primaryBtn.textContent = home.primaryButtonText || defaultBranding.home.primaryButtonText;
-        primaryBtn.setAttribute("href", home.primaryButtonLink || defaultBranding.home.primaryButtonLink);
-    }
-
-    if (secondaryBtn) {
-        secondaryBtn.textContent = home.secondaryButtonText || defaultBranding.home.secondaryButtonText;
-        secondaryBtn.setAttribute("href", home.secondaryButtonLink || defaultBranding.home.secondaryButtonLink);
-    }
-}
-
 function buildWhatsAppOrderLink(item) {
     const hasPrice = Number.isFinite(Number(item.price)) && Number(item.price) > 0;
-    const priceText = hasPrice ? formatRupiah(Number(item.price)) : "by request";
+    const priceText = hasPrice ? formatRupiah(Number(item.price)) : "Chat untuk Harga";
     const message = `Halo Aaqil's Cake, saya mau pesan ${item.name} (Harga ${priceText}).`;
     return `https://wa.me/${ORDER_PHONE}?text=${encodeURIComponent(message)}`;
 }
@@ -358,18 +362,71 @@ function renderMenuCards(filter = "all") {
                 return `
         <div class="col-md-6 col-lg-3">
             <div class="cake-card h-100">
-                <img src="${item.image}" class="card-img-top menu-preview-trigger" data-image="${item.image}" data-name="${item.name}" alt="${item.name}" style="height: 200px; object-fit: cover; cursor: pointer;">
-                <div class="card-body text-center">
-                    <h5 class="card-title">${item.name}</h5>
-                    <p class="card-text text-muted small">${item.description}</p>
-                    <div class="price-tag mb-3">${Number(item.price) > 0 ? formatRupiah(Number(item.price)) : "Harga by request"}</div>
+                <img src="${item.image}" class="card-img-top menu-preview-trigger" data-image="${item.image}" data-name="${item.name}" alt="${item.name}" style="height: 220px; object-fit: cover; cursor: pointer;">
+                <div class="card-body text-center d-flex flex-column">
+                    <h5 class="card-title mb-2">${item.name}</h5>
+                    <p class="card-text text-muted small mb-3" style="flex-grow: 1; min-height: 40px;">${item.description}</p>
+                    <div class="price-tag mb-3">${Number(item.price) > 0 ? formatRupiah(Number(item.price)) : "Chat untuk Harga"}</div>
                     <a href="${whatsappLink}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-menu-order w-100">Pesan Sekarang</a>
-                    <a href="${SOCIAL_LINK}" class="btn btn-sm btn-menu-social w-100 mt-2">Media Sosial Aaqil's Cake</a>
                 </div>
             </div>
         </div>
     `;
             }
+        )
+        .join("");
+}
+
+function renderHome(home) {
+    if (!home) {
+        return;
+    }
+
+    const heroSection = document.getElementById("home");
+    const titleMain = document.getElementById("homeTitleMain");
+    const titleHighlight = document.getElementById("homeTitleHighlight");
+    const subtitle = document.getElementById("homeSubtitle");
+    const primaryBtn = document.getElementById("homePrimaryBtn");
+    const secondaryBtn = document.getElementById("homeSecondaryBtn");
+
+    if (heroSection && home.bannerImage) {
+        heroSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('${home.bannerImage}')`;
+    }
+
+    if (titleMain) titleMain.textContent = home.titleMain || defaultBranding.home.titleMain;
+    if (titleHighlight) titleHighlight.textContent = home.titleHighlight || defaultBranding.home.titleHighlight;
+    if (subtitle) subtitle.textContent = home.subtitle || defaultBranding.home.subtitle;
+
+    if (primaryBtn) {
+        primaryBtn.textContent = home.primaryButtonText || defaultBranding.home.primaryButtonText;
+        primaryBtn.setAttribute("href", home.primaryButtonLink || defaultBranding.home.primaryButtonLink);
+    }
+
+    if (secondaryBtn) {
+        secondaryBtn.textContent = home.secondaryButtonText || defaultBranding.home.secondaryButtonText;
+        secondaryBtn.setAttribute("href", home.secondaryButtonLink || defaultBranding.home.secondaryButtonLink);
+    }
+}
+
+function renderFeatures(features) {
+    const featuresGrid = document.getElementById("featuresGrid");
+    if (!featuresGrid) {
+        return;
+    }
+
+    const featuresList = Array.isArray(features) && features.length > 0 ? features : defaultBranding.features;
+
+    featuresGrid.innerHTML = featuresList
+        .map(
+            (item) => `
+        <div class="col-md-4">
+            <div class="p-4 border border-secondary rounded">
+                <i class="${item.icon} fa-3x text-gold mb-3"></i>
+                <h4>${item.title}</h4>
+                <p class="text-white small">${item.description}</p>
+            </div>
+        </div>
+    `
         )
         .join("");
 }
@@ -459,6 +516,7 @@ function listenBrandingRealtime() {
         categoryCache = data.categories;
         renderLogo(data.logo || defaultBranding.logo);
         renderHome(data.home || defaultBranding.home);
+        renderFeatures(data.features || defaultBranding.features);
         renderAbout(data.about || defaultBranding.about);
         renderFooter(data.footer || defaultBranding.footer);
 

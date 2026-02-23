@@ -73,8 +73,14 @@ const defaultBranding = {
         primaryButtonText: "Lihat Menu",
         primaryButtonLink: "#menu",
         secondaryButtonText: "Hubungi Kami",
-        secondaryButtonLink: "#contact"
+        secondaryButtonLink: "#contact",
+        bannerImage: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80"
     },
+    features: [
+        { id: "feature1", icon: "fas fa-birthday-cake", title: "Kue Segar Setiap Hari", description: "Dipanggang setiap pagi dengan bahan organik pilihan." },
+        { id: "feature2", icon: "fas fa-bolt", title: "Pengiriman Cepat", description: "Aman dan tepat waktu sampai ke tangan Anda." },
+        { id: "feature3", icon: "fas fa-heart", title: "Rasa Istimewa", description: "Resep premium dengan sentuhan modern dengan rasa yang pasti enak." }
+    ],
     about: defaultAbout,
     categories: [
         { id: "birthday", name: "Kue Ulang Tahun" },
@@ -129,6 +135,15 @@ const homePrimaryTextInput = document.getElementById("homePrimaryTextInput");
 const homePrimaryLinkInput = document.getElementById("homePrimaryLinkInput");
 const homeSecondaryTextInput = document.getElementById("homeSecondaryTextInput");
 const homeSecondaryLinkInput = document.getElementById("homeSecondaryLinkInput");
+const homeBannerUpload = document.getElementById("homeBannerUpload");
+
+const featureForm = document.getElementById("featureForm");
+const featureIdInput = document.getElementById("featureId");
+const featureIconInput = document.getElementById("featureIcon");
+const featureTitleInput = document.getElementById("featureTitle");
+const featureDescriptionInput = document.getElementById("featureDescription");
+const featuresTableBody = document.getElementById("featuresTableBody");
+const cancelFeatureEditBtn = document.getElementById("cancelFeatureEditBtn");
 
 let editingImage = "";
 let menuCache = [];
@@ -144,6 +159,28 @@ function slugify(value) {
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)+/g, "") || `cat-${Date.now()}`;
+}
+
+function normalizeFeatures(features) {
+    if (!Array.isArray(features) || features.length === 0) {
+        return defaultBranding.features;
+    }
+
+    return features
+        .map((item, index) => {
+            const icon = String(item?.icon || "").trim();
+            const title = String(item?.title || "").trim();
+            const description = String(item?.description || "").trim();
+            if (!icon || !title || !description) return null;
+
+            return {
+                id: String(item.id || `feature${index + 1}`),
+                icon,
+                title,
+                description
+            };
+        })
+        .filter(Boolean);
 }
 
 function normalizeCategories(categories) {
@@ -199,8 +236,10 @@ function normalizeBranding(data) {
             primaryButtonText: String(data?.home?.primaryButtonText || "").trim() || defaultBranding.home.primaryButtonText,
             primaryButtonLink: String(data?.home?.primaryButtonLink || "").trim() || defaultBranding.home.primaryButtonLink,
             secondaryButtonText: String(data?.home?.secondaryButtonText || "").trim() || defaultBranding.home.secondaryButtonText,
-            secondaryButtonLink: String(data?.home?.secondaryButtonLink || "").trim() || defaultBranding.home.secondaryButtonLink
+            secondaryButtonLink: String(data?.home?.secondaryButtonLink || "").trim() || defaultBranding.home.secondaryButtonLink,
+            bannerImage: String(data?.home?.bannerImage || "").trim() || defaultBranding.home.bannerImage
         },
+        features: normalizeFeatures(data?.features),
         about: data?.about || defaultBranding.about,
         categories: normalizeCategories(data?.categories),
         footer: {
@@ -218,6 +257,10 @@ function getAbout() {
 
 function getHome() {
     return brandingCache.home || defaultBranding.home;
+}
+
+function getFeatures() {
+    return brandingCache.features || defaultBranding.features;
 }
 
 function getCategories() {
@@ -397,7 +440,10 @@ function switchPage(pageName) {
     if (targetLink) targetLink.classList.add("active");
 
     if (pageName === "dashboard") loadDashboard();
-    if (pageName === "home") loadHomePage();
+    if (pageName === "home") {
+        loadHomePage();
+        renderFeaturesTable();
+    }
     if (pageName === "menu") {
         syncCategorySelect();
         renderCategoryTable();
@@ -421,6 +467,76 @@ function loadHomePage() {
     homePrimaryLinkInput.value = home.primaryButtonLink || "";
     homeSecondaryTextInput.value = home.secondaryButtonText || "";
     homeSecondaryLinkInput.value = home.secondaryButtonLink || "";
+}
+
+function resetFeatureForm() {
+    featureForm.reset();
+    featureIdInput.value = "";
+    cancelFeatureEditBtn.classList.add("d-none");
+}
+
+function renderFeaturesTable() {
+    const features = getFeatures();
+
+    if (features.length === 0) {
+        featuresTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Belum ada fitur unggulan.</td></tr>';
+        return;
+    }
+
+    featuresTableBody.innerHTML = features
+        .map(
+            (item) => `
+            <tr>
+                <td><i class="${item.icon} fa-2x text-gold"></i></td>
+                <td>${item.title}</td>
+                <td>${item.description}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-light me-1" data-edit-feature="${item.id}">Edit</button>
+                    <button class="btn btn-sm btn-danger" data-delete-feature="${item.id}">Hapus</button>
+                </td>
+            </tr>
+        `
+        )
+        .join("");
+
+    featuresTableBody.querySelectorAll("[data-edit-feature]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const id = button.getAttribute("data-edit-feature");
+            const feature = features.find((item) => item.id === id);
+            if (!feature) return;
+
+            featureIdInput.value = feature.id;
+            featureIconInput.value = feature.icon;
+            featureTitleInput.value = feature.title;
+            featureDescriptionInput.value = feature.description;
+            cancelFeatureEditBtn.classList.remove("d-none");
+            featureIconInput.focus();
+        });
+    });
+
+    featuresTableBody.querySelectorAll("[data-delete-feature]").forEach((button) => {
+        button.addEventListener("click", () => deleteFeature(button.getAttribute("data-delete-feature")));
+    });
+}
+
+async function deleteFeature(id) {
+    const confirmed = window.confirm("Yakin ingin menghapus fitur ini?");
+    if (!confirmed) return;
+
+    const features = getFeatures().filter((item) => item.id !== id);
+
+    if (features.length === 0) {
+        window.alert("Minimal harus ada 1 fitur unggulan.");
+        return;
+    }
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), { features });
+        resetFeatureForm();
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menghapus fitur");
+    }
 }
 
 function resetMenuForm() {
@@ -686,6 +802,7 @@ function startRealtimeListeners() {
             }
             if (document.getElementById("homePage").classList.contains("active")) {
                 loadHomePage();
+                renderFeaturesTable();
             }
             if (document.getElementById("logoPage").classList.contains("active")) {
                 loadLogoPage();
@@ -927,6 +1044,92 @@ homeForm.addEventListener("submit", async (event) => {
     }
 });
 
+homeForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const bannerFile = homeBannerUpload.files[0];
+    const currentHome = getHome();
+    let bannerImage = currentHome.bannerImage || defaultBranding.home.bannerImage;
+
+    if (bannerFile) {
+        if (!validateImageSize(bannerFile, "Banner beranda")) {
+            return;
+        }
+
+        try {
+            bannerImage = await fileToDataUrl(bannerFile);
+        } catch (error) {
+            window.alert("Gagal memproses gambar banner. Coba lagi.");
+            return;
+        }
+    }
+
+    const homeData = {
+        titleMain: homeTitleMainInput.value.trim(),
+        titleHighlight: homeTitleHighlightInput.value.trim(),
+        subtitle: homeSubtitleInput.value.trim(),
+        primaryButtonText: homePrimaryTextInput.value.trim(),
+        primaryButtonLink: homePrimaryLinkInput.value.trim(),
+        secondaryButtonText: homeSecondaryTextInput.value.trim(),
+        secondaryButtonLink: homeSecondaryLinkInput.value.trim(),
+        bannerImage: bannerImage
+    };
+
+    if (Object.values(homeData).some((value) => !value)) {
+        window.alert("Semua field beranda wajib diisi.");
+        return;
+    }
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), { home: homeData });
+        homeBannerUpload.value = "";
+        window.alert("Data beranda berhasil disimpan!");
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menyimpan data beranda");
+    }
+});
+
+featureForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const currentId = featureIdInput.value;
+    const icon = featureIconInput.value.trim();
+    const title = featureTitleInput.value.trim();
+    const description = featureDescriptionInput.value.trim();
+
+    if (!icon || !title || !description) {
+        window.alert("Semua field fitur wajib diisi.");
+        return;
+    }
+
+    const features = [...getFeatures()];
+    const nextId = currentId || slugify(title);
+    const payload = { id: nextId, icon, title, description };
+
+    const nextFeatures = currentId
+        ? features.map((item) => (item.id === currentId ? payload : item))
+        : [...features, payload];
+
+    if (nextFeatures.length > 6) {
+        window.alert("Maksimal 6 fitur unggulan.");
+        return;
+    }
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), { features: nextFeatures });
+        resetFeatureForm();
+        window.alert("Fitur berhasil disimpan!");
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menyimpan fitur");
+    }
+});
+
+cancelFeatureEditBtn.addEventListener("click", () => {
+    resetFeatureForm();
+});
+
 footerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -1026,6 +1229,7 @@ function showFirebaseError(error, action = "terhubung ke Firebase") {
         cancelEditBtn.classList.add("d-none");
         cancelCategoryEditBtn.classList.add("d-none");
         cancelFooterLinkEditBtn.classList.add("d-none");
+        cancelFeatureEditBtn.classList.add("d-none");
         syncCategorySelect();
 
         if (isLoggedIn()) {
