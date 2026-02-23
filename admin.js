@@ -66,7 +66,19 @@ const defaultAbout = {
 
 const defaultBranding = {
     logo: "img/web.png",
-    about: defaultAbout
+    about: defaultAbout,
+    categories: [
+        { id: "birthday", name: "Kue Ulang Tahun" },
+        { id: "brownies", name: "Brownies" },
+        { id: "pastry", name: "Pastry & Roti" }
+    ],
+    footer: {
+        copyright: "© 2026 Aaqil's Cake. All rights reserved.",
+        links: [
+            { id: "instagram", label: "Instagram", url: "https://www.instagram.com/aaqilscake_ruli/" },
+            { id: "whatsapp", label: "WhatsApp", url: "https://wa.me/6285223600612" }
+        ]
+    }
 };
 
 const loginSection = document.getElementById("loginSection");
@@ -84,12 +96,107 @@ const menuImagePreview = document.getElementById("menuImagePreview");
 const imageFileDiv = document.getElementById("imageFileInput");
 const imageUrlDiv = document.getElementById("imageUrlInput");
 const imageTypeRadios = document.getElementsByName("imageTypeOption");
+const menuCategorySelect = document.getElementById("menuCategory");
+
+const categoryForm = document.getElementById("categoryForm");
+const categoryIdInput = document.getElementById("categoryId");
+const categoryNameInput = document.getElementById("categoryName");
+const categoryTableBody = document.getElementById("categoryTableBody");
+const cancelCategoryEditBtn = document.getElementById("cancelCategoryEditBtn");
+
+const footerForm = document.getElementById("footerForm");
+const footerTextInput = document.getElementById("footerText");
+const footerLinkForm = document.getElementById("footerLinkForm");
+const footerLinkIdInput = document.getElementById("footerLinkId");
+const footerLinkLabelInput = document.getElementById("footerLinkLabel");
+const footerLinkUrlInput = document.getElementById("footerLinkUrl");
+const footerLinksTableBody = document.getElementById("footerLinksTableBody");
+const cancelFooterLinkEditBtn = document.getElementById("cancelFooterLinkEditBtn");
 
 let editingImage = "";
 let menuCache = [];
 let brandingCache = defaultBranding;
 let stopMenusListener = null;
 let stopBrandingListener = null;
+
+function slugify(value) {
+    return String(value || "")
+        .toLowerCase()
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "") || `cat-${Date.now()}`;
+}
+
+function normalizeCategories(categories) {
+    if (!Array.isArray(categories) || categories.length === 0) {
+        return defaultBranding.categories;
+    }
+
+    return categories
+        .map((item) => {
+            if (typeof item === "string") {
+                const name = item.trim();
+                return name ? { id: slugify(name), name } : null;
+            }
+
+            const name = String(item?.name || "").trim();
+            if (!name) return null;
+
+            return {
+                id: String(item.id || slugify(name)),
+                name
+            };
+        })
+        .filter(Boolean);
+}
+
+function normalizeFooterLinks(links) {
+    if (!Array.isArray(links)) {
+        return [];
+    }
+
+    return links
+        .map((item) => {
+            const label = String(item?.label || "").trim();
+            const url = String(item?.url || "").trim();
+            if (!label || !url) return null;
+
+            return {
+                id: String(item.id || slugify(label)),
+                label,
+                url
+            };
+        })
+        .filter(Boolean);
+}
+
+function normalizeBranding(data) {
+    return {
+        logo: data?.logo || defaultBranding.logo,
+        about: data?.about || defaultBranding.about,
+        categories: normalizeCategories(data?.categories),
+        footer: {
+            copyright:
+                String(data?.footer?.copyright || "").trim() ||
+                defaultBranding.footer.copyright,
+            links: normalizeFooterLinks(data?.footer?.links)
+        }
+    };
+}
+
+function getAbout() {
+    return brandingCache.about || defaultAbout;
+}
+
+function getCategories() {
+    return brandingCache.categories || defaultBranding.categories;
+}
+
+function getFooter() {
+    return brandingCache.footer || defaultBranding.footer;
+}
 
 function setMenuImagePreview(source) {
     if (!source) {
@@ -161,13 +268,14 @@ async function seedMenusIfEmpty() {
 async function seedBrandingIfEmpty() {
     const brandingRef = doc(db, "settings", "branding");
     const brandingSnap = await getDoc(brandingRef);
+
     if (!brandingSnap.exists()) {
         await setDoc(brandingRef, defaultBranding);
+        return;
     }
-}
 
-function getAbout() {
-    return brandingCache.about || defaultAbout;
+    const normalized = normalizeBranding(brandingSnap.data());
+    await setDoc(brandingRef, normalized, { merge: true });
 }
 
 function formatRupiah(value) {
@@ -179,12 +287,8 @@ function formatRupiah(value) {
 }
 
 function categoryLabel(category) {
-    const map = {
-        birthday: "Kue Ulang Tahun",
-        brownies: "Brownies",
-        pastry: "Pastry & Roti"
-    };
-    return map[category] || category;
+    const categoryItem = getCategories().find((item) => item.id === category);
+    return categoryItem?.name || category;
 }
 
 function setLoginState(isLoggedIn) {
@@ -218,6 +322,23 @@ function validateImageSize(file, label) {
     return false;
 }
 
+function syncCategorySelect(selectedCategory = "") {
+    const categories = getCategories();
+
+    menuCategorySelect.innerHTML = categories
+        .map((item) => `<option value="${item.id}">${item.name}</option>`)
+        .join("");
+
+    if (selectedCategory && categories.some((item) => item.id === selectedCategory)) {
+        menuCategorySelect.value = selectedCategory;
+        return;
+    }
+
+    if (categories.length > 0) {
+        menuCategorySelect.value = categories[0].id;
+    }
+}
+
 function showPanel() {
     loginSection.classList.add("d-none");
     panelSection.classList.remove("d-none");
@@ -246,16 +367,21 @@ function switchPage(pageName) {
     if (targetLink) targetLink.classList.add("active");
 
     if (pageName === "dashboard") loadDashboard();
-    if (pageName === "menu") renderMenuTable();
+    if (pageName === "menu") {
+        syncCategorySelect();
+        renderCategoryTable();
+        renderMenuTable();
+    }
     if (pageName === "logo") loadLogoPage();
     if (pageName === "about") loadAboutPage();
+    if (pageName === "footer") loadFooterPage();
 }
 
 function loadDashboard() {
     document.getElementById("totalMenus").textContent = menuCache.length;
 }
 
-function resetForm() {
+function resetMenuForm() {
     menuForm.reset();
     document.getElementById("menuId").value = "";
     editingImage = "";
@@ -264,6 +390,7 @@ function resetForm() {
     document.getElementById("imageTypeFile").checked = true;
     toggleImageInput();
     setMenuImagePreview("");
+    syncCategorySelect();
 }
 
 function renderMenuTable() {
@@ -281,7 +408,7 @@ function renderMenuTable() {
             <td><img src="${item.image}" alt="${item.name}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;"></td>
             <td>${item.name}</td>
             <td>${categoryLabel(item.category)}</td>
-            <td>${formatRupiah(Number(item.price))}</td>
+            <td>${Number(item.price) > 0 ? formatRupiah(Number(item.price)) : "Harga by request"}</td>
             <td>
                 <button class="btn btn-sm btn-outline-light me-1" data-edit="${item.docId}">Edit</button>
                 <button class="btn btn-sm btn-danger" data-delete="${item.docId}">Hapus</button>
@@ -305,8 +432,8 @@ function startEdit(id) {
 
     document.getElementById("menuId").value = selected.docId;
     document.getElementById("menuName").value = selected.name;
-    document.getElementById("menuCategory").value = selected.category;
-    document.getElementById("menuPrice").value = selected.price;
+    syncCategorySelect(selected.category);
+    document.getElementById("menuPrice").value = Number(selected.price) > 0 ? selected.price : "";
     menuImageInput.value = "";
     menuImageUrlInput.value = "";
     editingImage = selected.image;
@@ -324,7 +451,83 @@ async function deleteMenu(id) {
     if (!confirmed) return;
 
     await deleteDoc(doc(db, "menus", id));
-    resetForm();
+    resetMenuForm();
+}
+
+function resetCategoryForm() {
+    categoryForm.reset();
+    categoryIdInput.value = "";
+    cancelCategoryEditBtn.classList.add("d-none");
+}
+
+function renderCategoryTable() {
+    const categories = getCategories();
+
+    if (categories.length === 0) {
+        categoryTableBody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">Belum ada kategori.</td></tr>';
+        return;
+    }
+
+    categoryTableBody.innerHTML = categories
+        .map(
+            (item) => `
+            <tr>
+                <td>${item.name}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-light me-1" data-edit-category="${item.id}">Edit</button>
+                    <button class="btn btn-sm btn-danger" data-delete-category="${item.id}">Hapus</button>
+                </td>
+            </tr>
+        `
+        )
+        .join("");
+
+    categoryTableBody.querySelectorAll("[data-edit-category]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const id = button.getAttribute("data-edit-category");
+            const category = categories.find((item) => item.id === id);
+            if (!category) return;
+
+            categoryIdInput.value = category.id;
+            categoryNameInput.value = category.name;
+            cancelCategoryEditBtn.classList.remove("d-none");
+            categoryNameInput.focus();
+        });
+    });
+
+    categoryTableBody.querySelectorAll("[data-delete-category]").forEach((button) => {
+        button.addEventListener("click", () => deleteCategory(button.getAttribute("data-delete-category")));
+    });
+}
+
+async function saveCategories(categories) {
+    await updateDoc(doc(db, "settings", "branding"), { categories });
+}
+
+async function deleteCategory(id) {
+    const usedByMenu = menuCache.some((item) => item.category === id);
+    if (usedByMenu) {
+        window.alert("Kategori ini masih dipakai oleh menu. Ubah kategori menu terlebih dahulu.");
+        return;
+    }
+
+    const confirmed = window.confirm("Yakin ingin menghapus kategori ini?");
+    if (!confirmed) return;
+
+    const nextCategories = getCategories().filter((item) => item.id !== id);
+
+    if (nextCategories.length === 0) {
+        window.alert("Minimal harus ada 1 kategori.");
+        return;
+    }
+
+    try {
+        await saveCategories(nextCategories);
+        resetCategoryForm();
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menghapus kategori");
+    }
 }
 
 function loadLogoPage() {
@@ -340,6 +543,77 @@ function loadAboutPage() {
     document.getElementById("feature3").value = about.features?.[2] || "";
 }
 
+function resetFooterLinkForm() {
+    footerLinkForm.reset();
+    footerLinkIdInput.value = "";
+    cancelFooterLinkEditBtn.classList.add("d-none");
+}
+
+function renderFooterLinksTable() {
+    const footerLinks = getFooter().links || [];
+
+    if (footerLinks.length === 0) {
+        footerLinksTableBody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">Belum ada link footer.</td></tr>';
+        return;
+    }
+
+    footerLinksTableBody.innerHTML = footerLinks
+        .map(
+            (item) => `
+            <tr>
+                <td>${item.label}</td>
+                <td><a href="${item.url}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-gold">${item.url}</a></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-light me-1" data-edit-link="${item.id}">Edit</button>
+                    <button class="btn btn-sm btn-danger" data-delete-link="${item.id}">Hapus</button>
+                </td>
+            </tr>
+        `
+        )
+        .join("");
+
+    footerLinksTableBody.querySelectorAll("[data-edit-link]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const id = button.getAttribute("data-edit-link");
+            const selected = footerLinks.find((item) => item.id === id);
+            if (!selected) return;
+
+            footerLinkIdInput.value = selected.id;
+            footerLinkLabelInput.value = selected.label;
+            footerLinkUrlInput.value = selected.url;
+            cancelFooterLinkEditBtn.classList.remove("d-none");
+            footerLinkLabelInput.focus();
+        });
+    });
+
+    footerLinksTableBody.querySelectorAll("[data-delete-link]").forEach((button) => {
+        button.addEventListener("click", () => deleteFooterLink(button.getAttribute("data-delete-link")));
+    });
+}
+
+function loadFooterPage() {
+    const footer = getFooter();
+    footerTextInput.value = footer.copyright || "";
+    renderFooterLinksTable();
+}
+
+async function deleteFooterLink(id) {
+    const confirmed = window.confirm("Yakin ingin menghapus link footer ini?");
+    if (!confirmed) return;
+
+    const links = (getFooter().links || []).filter((item) => item.id !== id);
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), {
+            "footer.links": links
+        });
+        resetFooterLinkForm();
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menghapus link footer");
+    }
+}
+
 function startRealtimeListeners() {
     if (!stopMenusListener) {
         const menuQuery = query(collection(db, "menus"), orderBy("name"));
@@ -353,19 +627,29 @@ function startRealtimeListeners() {
                 };
             });
             loadDashboard();
-            renderMenuTable();
+            if (document.getElementById("menuPage").classList.contains("active")) {
+                renderMenuTable();
+            }
         });
     }
 
     if (!stopBrandingListener) {
         const brandingRef = doc(db, "settings", "branding");
         stopBrandingListener = onSnapshot(brandingRef, (docSnap) => {
-            brandingCache = docSnap.exists() ? docSnap.data() : defaultBranding;
+            brandingCache = normalizeBranding(docSnap.exists() ? docSnap.data() : defaultBranding);
+            syncCategorySelect();
+
+            if (document.getElementById("menuPage").classList.contains("active")) {
+                renderCategoryTable();
+            }
             if (document.getElementById("logoPage").classList.contains("active")) {
                 loadLogoPage();
             }
             if (document.getElementById("aboutPage").classList.contains("active")) {
                 loadAboutPage();
+            }
+            if (document.getElementById("footerPage").classList.contains("active")) {
+                loadFooterPage();
             }
         });
     }
@@ -398,7 +682,9 @@ loginForm.addEventListener("submit", (event) => {
 
 logoutBtn.addEventListener("click", () => {
     setLoginState(false);
-    resetForm();
+    resetMenuForm();
+    resetCategoryForm();
+    resetFooterLinkForm();
     showLogin();
 });
 
@@ -431,10 +717,12 @@ menuForm.addEventListener("submit", async (event) => {
         return;
     }
 
+    const priceValue = document.getElementById("menuPrice").value.trim();
+
     const payload = {
         name: document.getElementById("menuName").value.trim(),
         category: document.getElementById("menuCategory").value,
-        price: Number(document.getElementById("menuPrice").value),
+        price: priceValue ? Number(priceValue) : null,
         image: imageData,
         description: document.getElementById("menuDescription").value.trim()
     };
@@ -447,7 +735,7 @@ menuForm.addEventListener("submit", async (event) => {
             await updateDoc(doc(db, "menus", docRef.id), { id: docRef.id });
         }
 
-        resetForm();
+        resetMenuForm();
         window.alert("Menu berhasil disimpan!");
     } catch (error) {
         console.error(error);
@@ -456,7 +744,52 @@ menuForm.addEventListener("submit", async (event) => {
 });
 
 cancelEditBtn.addEventListener("click", () => {
-    resetForm();
+    resetMenuForm();
+});
+
+categoryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const currentId = categoryIdInput.value;
+    const name = categoryNameInput.value.trim();
+
+    if (!name) {
+        window.alert("Nama kategori wajib diisi.");
+        return;
+    }
+
+    const categories = [...getCategories()];
+    const normalizedName = name.toLowerCase();
+
+    const duplicate = categories.find(
+        (item) => item.name.toLowerCase() === normalizedName && item.id !== currentId
+    );
+
+    if (duplicate) {
+        window.alert("Kategori dengan nama tersebut sudah ada.");
+        return;
+    }
+
+    const nextId = currentId || slugify(name);
+    const payload = { id: nextId, name };
+
+    const nextCategories = currentId
+        ? categories.map((item) => (item.id === currentId ? payload : item))
+        : [...categories, payload];
+
+    try {
+        await saveCategories(nextCategories);
+        resetCategoryForm();
+        syncCategorySelect(nextId);
+        window.alert("Kategori berhasil disimpan!");
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menyimpan kategori");
+    }
+});
+
+cancelCategoryEditBtn.addEventListener("click", () => {
+    resetCategoryForm();
 });
 
 document.getElementById("logoForm").addEventListener("submit", async (event) => {
@@ -522,6 +855,73 @@ document.getElementById("aboutForm").addEventListener("submit", async (event) =>
     }
 });
 
+footerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const copyright = footerTextInput.value.trim();
+    if (!copyright) {
+        window.alert("Teks footer wajib diisi.");
+        return;
+    }
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), {
+            "footer.copyright": copyright
+        });
+        window.alert("Footer berhasil disimpan!");
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menyimpan footer");
+    }
+});
+
+footerLinkForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const currentId = footerLinkIdInput.value;
+    const label = footerLinkLabelInput.value.trim();
+    const url = footerLinkUrlInput.value.trim();
+
+    if (!label || !url) {
+        window.alert("Label dan URL wajib diisi.");
+        return;
+    }
+
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(url);
+    } catch (error) {
+        window.alert("URL tidak valid. Gunakan format lengkap, contoh: https://example.com");
+        return;
+    }
+
+    const links = [...(getFooter().links || [])];
+    const payload = {
+        id: currentId || slugify(label),
+        label,
+        url: parsedUrl.toString()
+    };
+
+    const nextLinks = currentId
+        ? links.map((item) => (item.id === currentId ? payload : item))
+        : [...links, payload];
+
+    try {
+        await updateDoc(doc(db, "settings", "branding"), {
+            "footer.links": nextLinks
+        });
+        resetFooterLinkForm();
+        window.alert("Link footer berhasil disimpan!");
+    } catch (error) {
+        console.error(error);
+        showFirebaseError(error, "menyimpan link footer");
+    }
+});
+
+cancelFooterLinkEditBtn.addEventListener("click", () => {
+    resetFooterLinkForm();
+});
+
 document.querySelectorAll(".sidebar-link").forEach((link) => {
     link.addEventListener("click", (event) => {
         event.preventDefault();
@@ -552,6 +952,9 @@ function showFirebaseError(error, action = "terhubung ke Firebase") {
         await seedMenusIfEmpty();
         await seedBrandingIfEmpty();
         cancelEditBtn.classList.add("d-none");
+        cancelCategoryEditBtn.classList.add("d-none");
+        cancelFooterLinkEditBtn.classList.add("d-none");
+        syncCategorySelect();
 
         if (isLoggedIn()) {
             showPanel();

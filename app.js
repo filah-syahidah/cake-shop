@@ -58,16 +58,102 @@ const defaultAbout = {
 
 const defaultBranding = {
     logo: "img/web.png",
-    about: defaultAbout
+    about: defaultAbout,
+    categories: [
+        { id: "birthday", name: "Kue Ulang Tahun" },
+        { id: "brownies", name: "Brownies" },
+        { id: "pastry", name: "Pastry & Roti" }
+    ],
+    footer: {
+        copyright: "© 2026 Aaqil's Cake. All rights reserved.",
+        links: [
+            { id: "instagram", label: "Instagram", url: "https://www.instagram.com/aaqilscake_ruli/" },
+            { id: "whatsapp", label: "WhatsApp", url: "https://wa.me/6285223600612" }
+        ]
+    }
 };
 
 const ORDER_PHONE = "6285223600612";
 const SOCIAL_LINK = "#contact";
 
 let latestMenus = [];
+let categoryCache = defaultBranding.categories;
+
+function slugify(value) {
+    return String(value || "")
+        .toLowerCase()
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "") || `cat-${Date.now()}`;
+}
+
+function normalizeCategories(categories) {
+    if (!Array.isArray(categories) || categories.length === 0) {
+        return defaultBranding.categories;
+    }
+
+    return categories
+        .map((item) => {
+            if (typeof item === "string") {
+                const name = item.trim();
+                return name ? { id: slugify(name), name } : null;
+            }
+
+            const name = String(item?.name || "").trim();
+            if (!name) {
+                return null;
+            }
+
+            return {
+                id: String(item.id || slugify(name)),
+                name
+            };
+        })
+        .filter(Boolean);
+}
+
+function normalizeFooterLinks(links) {
+    if (!Array.isArray(links)) {
+        return [];
+    }
+
+    return links
+        .map((item) => {
+            const label = String(item?.label || "").trim();
+            const url = String(item?.url || "").trim();
+            if (!label || !url) {
+                return null;
+            }
+
+            return {
+                id: String(item.id || slugify(label)),
+                label,
+                url
+            };
+        })
+        .filter(Boolean);
+}
+
+function normalizeBranding(input) {
+    return {
+        logo: input?.logo || defaultBranding.logo,
+        about: input?.about || defaultBranding.about,
+        categories: normalizeCategories(input?.categories),
+        footer: {
+            copyright:
+                String(input?.footer?.copyright || "").trim() ||
+                defaultBranding.footer.copyright,
+            links: normalizeFooterLinks(input?.footer?.links)
+        }
+    };
+}
 
 function buildWhatsAppOrderLink(item) {
-    const message = `Halo Aaqil's Cake, saya mau pesan ${item.name} (Harga ${formatRupiah(Number(item.price))}).`;
+    const hasPrice = Number.isFinite(Number(item.price)) && Number(item.price) > 0;
+    const priceText = hasPrice ? formatRupiah(Number(item.price)) : "by request";
+    const message = `Halo Aaqil's Cake, saya mau pesan ${item.name} (Harga ${priceText}).`;
     return `https://wa.me/${ORDER_PHONE}?text=${encodeURIComponent(message)}`;
 }
 
@@ -168,12 +254,8 @@ function formatRupiah(value) {
 }
 
 function categoryLabel(category) {
-    const map = {
-        birthday: "Kue Ulang Tahun",
-        brownies: "Brownies",
-        pastry: "Pastry & Roti"
-    };
-    return map[category] || category;
+    const categoryItem = categoryCache.find((item) => item.id === category);
+    return categoryItem?.name || category;
 }
 
 function renderFilterButtons(menus, activeCategory = "all") {
@@ -182,7 +264,15 @@ function renderFilterButtons(menus, activeCategory = "all") {
         return;
     }
 
-    const categories = ["all", ...new Set(menus.map((item) => item.category))];
+    const menuCategories = new Set(menus.map((item) => item.category));
+    const categories = ["all", ...categoryCache.map((item) => item.id).filter((item) => menuCategories.has(item))];
+
+    menuCategories.forEach((item) => {
+        if (!categories.includes(item)) {
+            categories.push(item);
+        }
+    });
+
     filterButtons.innerHTML = categories
         .map((category) => {
             const label = category === "all" ? "Semua" : categoryLabel(category);
@@ -228,14 +318,40 @@ function renderMenuCards(filter = "all") {
                 <div class="card-body text-center">
                     <h5 class="card-title">${item.name}</h5>
                     <p class="card-text text-muted small">${item.description}</p>
-                    <div class="price-tag mb-3">${formatRupiah(Number(item.price))}</div>
-                    <a href="${whatsappLink}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light w-100">Pesan Sekarang</a>
-                    <a href="${SOCIAL_LINK}" class="d-inline-block mt-2 text-decoration-none text-gold small">Media Sosial Aaqil's Cake</a>
+                    <div class="price-tag mb-3">${Number(item.price) > 0 ? formatRupiah(Number(item.price)) : "Harga by request"}</div>
+                    <a href="${whatsappLink}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-menu-order w-100">Pesan Sekarang</a>
+                    <a href="${SOCIAL_LINK}" class="btn btn-sm btn-menu-social w-100 mt-2">Media Sosial Aaqil's Cake</a>
                 </div>
             </div>
         </div>
     `;
             }
+        )
+        .join("");
+}
+
+function renderFooter(footerData) {
+    const footerText = document.getElementById("footerCopyright");
+    const footerLinks = document.getElementById("footerLinks");
+
+    if (footerText) {
+        footerText.textContent = footerData?.copyright || defaultBranding.footer.copyright;
+    }
+
+    if (!footerLinks) {
+        return;
+    }
+
+    const links = Array.isArray(footerData?.links) ? footerData.links : [];
+    if (links.length === 0) {
+        footerLinks.innerHTML = "";
+        return;
+    }
+
+    footerLinks.innerHTML = links
+        .map(
+            (item) =>
+                `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-white small footer-link-item">${item.label}</a>`
         )
         .join("");
 }
@@ -295,9 +411,19 @@ function listenBrandingRealtime() {
     const brandingRef = doc(db, "settings", "branding");
 
     onSnapshot(brandingRef, (docSnap) => {
-        const data = docSnap.exists() ? docSnap.data() : defaultBranding;
+        const data = normalizeBranding(docSnap.exists() ? docSnap.data() : defaultBranding);
+        categoryCache = data.categories;
         renderLogo(data.logo || defaultBranding.logo);
         renderAbout(data.about || defaultBranding.about);
+        renderFooter(data.footer || defaultBranding.footer);
+
+        const activeFilter = document.querySelector("#filterButtons .active")?.getAttribute("data-filter") || "all";
+        const validFilter =
+            activeFilter === "all" || latestMenus.some((item) => item.category === activeFilter)
+                ? activeFilter
+                : "all";
+        renderFilterButtons(latestMenus, validFilter);
+        renderMenuCards(validFilter);
     });
 }
 

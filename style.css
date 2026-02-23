@@ -106,13 +106,16 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .display-font {
 .cake-card {
     background-color: var(--card-bg);
     border: 1px solid #333;
-    transition: transform 0.3s, border-color 0.3s;
+    border-radius: 14px;
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
     overflow: hidden;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
 }
 
 .cake-card:hover {
-    transform: translateY(-10px);
+    transform: translateY(-8px);
     border-color: var(--primary-gold);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.38);
 }
 
 .cake-card img {
@@ -123,10 +126,44 @@ h1, h2, h3, h4, h5, h6, .navbar-brand, .display-font {
     transform: scale(1.1);
 }
 
+.cake-card .card-body {
+    padding: 1.25rem 1rem 1rem;
+}
+
+.cake-card .card-title {
+    margin-top: 0.25rem;
+}
+
 .price-tag {
     color: var(--primary-gold);
     font-weight: bold;
     font-size: 1.2rem;
+}
+
+.btn-menu-order {
+    background-color: var(--primary-gold);
+    color: #111;
+    border: 1px solid var(--primary-gold);
+    font-weight: 600;
+    border-radius: 999px;
+    transition: all 0.25s ease;
+}
+
+.btn-menu-order:hover {
+    background-color: transparent;
+    color: var(--primary-gold);
+}
+
+.btn-menu-social {
+    border: 1px solid #3c3c3c;
+    color: #eee;
+    border-radius: 999px;
+    transition: all 0.25s ease;
+}
+
+.btn-menu-social:hover {
+    border-color: var(--primary-gold);
+    color: var(--primary-gold);
 }
 
 /* --- MAPS SECTION --- */
@@ -151,6 +188,18 @@ footer {
 
 .social-links a:hover {
     color: var(--primary-gold);
+}
+
+.footer-link-item {
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    padding: 6px 14px;
+    transition: all 0.25s ease;
+}
+
+.footer-link-item:hover {
+    border-color: var(--primary-gold);
+    color: var(--primary-gold) !important;
 }
 
 /* --- ANIMATION --- */
